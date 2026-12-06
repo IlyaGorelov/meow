@@ -40,20 +40,18 @@ def main(source, target):
     ast = Parser(tokens).parse()
     write_ast_to_yaml(ast, target.replace(".bin", "_AST.yml"))
 
-    code = CodeGenerator(ast).generate()
+    data, text = CodeGenerator(ast).generate()
 
-    with open(target + "asm.txt", "w") as f:
-        f.write(str(code))
+    text_resolved_data_labels = CodeGenerator.resolve_data_references(data, text)
+    text_resolved = CodeGenerator.resolve_text_addresses(text_resolved_data_labels)
 
-    code = CodeGenerator.resolve_data_references(code)
-    code = CodeGenerator.resolve_code_addresses(code)
+    binary = Assembler.to_bytes(text_resolved)
 
-    binary = Assembler.to_bytes(code)
+    hex_repr = Assembler.to_hex(text_resolved, text)
 
-    hex_repr = Assembler.to_hex(code)
-
-    binary_data = DataGenerator().generate(code)
-    hex_data = DataGenerator().to_hex(binary_data)
+    data_generator = DataGenerator()
+    binary_data = data_generator.generate(data)
+    hex_data = data_generator.to_hex(binary_data)
 
     with open(target, "wb") as f:
         f.write(binary)

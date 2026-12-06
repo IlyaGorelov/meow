@@ -29,14 +29,17 @@ out_code: !!binary |
   AAARAvoBAQEAEAKBAAKmBgAAAokAUIAK//9gBAAAAAs=
 
 out_code_hex: |-
-  00000000 - 00001102 - LUI sp, 1
+  00000000 <_start>:
+  00000000 - 00001102 - lui sp, 1
   00000004 - FA010101 - addi sp, sp, -96
+  00000008 <.while_start_0>:
   00000008 - 00100281 - addi t0, zero, 1
-  0000000C - 0002A606 - beq t0, zero, 0xc
-  00000010 - 00000289 - IN t0, 0
-  00000014 - 0050800A - OUT t0, 1
-  00000018 - FFFF6004 - JAL zero, -0x14
-  0000001C - 0000000B - HALT
+  0000000C - 0002A606 - beq t0, zero, .while_end_1
+  00000010 - 00000289 - in t0, 0
+  00000014 - 0050800A - out t0, 1
+  00000018 - FFFF6004 - j .while_start_0
+  0000001C <.while_end_1>:
+  0000001C - 0000000B - halt
 
 out_data: !!binary |
 
