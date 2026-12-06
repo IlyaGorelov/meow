@@ -42,6 +42,9 @@ def main(source, target):
 
     code = CodeGenerator(ast).generate()
 
+    with open(target + "asm.txt", "w") as f:
+        f.write(str(code))
+
     code = CodeGenerator.resolve_data_references(code)
     code = CodeGenerator.resolve_code_addresses(code)
 
