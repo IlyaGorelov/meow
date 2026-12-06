@@ -72,17 +72,16 @@ in_source: |-
   int[] C = new int[256];
 
   int i = 0;
-  int128.setLength(4);
 
-  int128 const_3 = {3,3,3,3};
+  vectorInt<4> const_3 = new vectorInt<4>({3,3,3,3});
 
   while (i < 256) {
-      int128 a = A[i];
-      int128 b = B[i];
+      vectorInt<4> a = new vectorInt<4>(A, i);
+      vectorInt<4> b = new vectorInt<4>(B, i);
 
-      int128 c = a * const_3 + b;
+      vectorInt<4> c = a * const_3 + b;
 
-      C[i] = c;
+      c.copyTo(C, i, 4);
       i = i + 4;
   }
 
@@ -1144,15 +1143,14 @@ ast:
     value:
       type: int
       value: 0
-  - type: setLength
-    value:
-      type: int
-      value: 4
   - type: var_declaration
-    var_type: int128
+    var_type: vector_int4
     name: const_3
     value:
-      type: array_creation_with_elements
+      type: vector_creation
+      length:
+        type: int
+        value: 4
       elements:
       - type: int
         value: 3
@@ -1174,29 +1172,35 @@ ast:
         value: 256
     body:
     - type: var_declaration
-      var_type: int128
+      var_type: vector_int4
       name: a
       value:
-        type: index
-        array:
+        type: vector_creation
+        length:
+          type: int
+          value: 4
+        source:
           type: variable
           name: A
-        index:
+        offset:
           type: variable
           name: i
     - type: var_declaration
-      var_type: int128
+      var_type: vector_int4
       name: b
       value:
-        type: index
-        array:
+        type: vector_creation
+        length:
+          type: int
+          value: 4
+        source:
           type: variable
           name: B
-        index:
+        offset:
           type: variable
           name: i
     - type: var_declaration
-      var_type: int128
+      var_type: vector_int4
       name: c
       value:
         type: binary
@@ -1213,18 +1217,20 @@ ast:
         right:
           type: variable
           name: b
-    - type: assignment
-      target:
-        type: index
-        array:
+    - type: call_statement
+      call:
+        type: method_call
+        owner:
           type: variable
+          name: c
+        name: copyTo
+        args:
+        - type: variable
           name: C
-        index:
-          type: variable
+        - type: variable
           name: i
-      value:
-        type: variable
-        name: c
+        - type: int
+          value: 4
     - type: assignment
       target:
         type: variable
@@ -1249,15 +1255,16 @@ ast:
         value: 255
 out_code: !!binary |
   AAARAvoBAQEAAAKCAEKCgQAAAwIAAwMBAFMACAAAAoJAwoKBAAADAkCDAwEAUwAIAAASgoFCgoEA
-  ABMCgQMDAQBTAAgAAAKBAAATgsGDg4EAU4AIAEAEjwAAE4LBg4OBAAOCh//BAQEAUQAIEAACgQAC
-  gwEAAQKHAEEBAQBiooMWAqoGAAADggADg4EAA4KHAAKDgf/BAQEAcQAIAAATgsGDg4EAA4KHAEAD
-  AQJisoMAAoMBAAEDhwBBAQEAY4ODAAOADgAAE4LCw4OBAAOADQAAA4JAg4OBAAOChwACg4H/wQEB
-  AHEACAAAE4LBg4OBAAOChwBAAwECYrKDAAKDAQABA4cAQQEBAGODgwADgA4AABOCw8ODgQADgA0A
-  ABOCw8ODgQADgA7/AQEBAAEADQAAE4LBw4OBAAOADv8BAQEAAQANAAATgsLDg4EAA4AOAAEAjgEB
-  AQEAECAMAAEAjgEBAQEAEAAMAAATgsTDg4EAA4ANAAATgsTDg4EAA4AOAAATgoEDg4EAA4KHAAKD
-  gf/BAQEAcQAIAAATgsGDg4EAA4KHAEADAQJisoMAAoMBAAEDhwBBAQEAY4ODAAOADQAAE4LBg4OB
-  AAOCh//BAQEAUQAIAEACgQACgwEAAQKHAEEBAQBigoMAABOCwYODgQBTgAj/8wAEAAATgoEDg4EA
-  A4KHAAKDgf/BAQEAcQAID/ACgQBAAwECYrKDAAKDAQABA4cAQQEBAGODgwADgocAUIAKAAAACw==
+  ABMCgQMDAQBTAAgAAAKBAAATgsGDg4EAU4AIAAATgsGDg4EAA4KH/8EBAQBRAAgQAAKBAAKDAQAB
+  AocAQQEBAGKigxgCogYAAAOCAAODgQADgocAAoOB/8EBAQBxAAgAABOCwYODgQADgocAQAMBAmKy
+  gwACgwEAAQOHAEEBAQBjg4MAA4AOAAATgsLDg4EAA4ANAAADgkCDg4EAA4KHAAKDgf/BAQEAcQAI
+  AAATgsGDg4EAA4KHAEADAQJisoMAAoMBAAEDhwBBAQEAY4ODAAOADgAAE4LDw4OBAAOADQAAE4LD
+  w4OBAAOADv8BAQEAAQANAAATgsHDg4EAA4AO/wEBAQABAA0AABOCwsODgQADgA4AAQCOAQEBAQAQ
+  IAwAAQCOAQEBAQAQAAwAABOCxMODgQADgA0AABOCgQODgQADgocAAoOB/8EBAQBxAAgAABOCwYOD
+  gQADgocAQAMBAmKygwACgwEAAQOHAEEBAQBjg4P/wQEBAHEACAAAE4LEw4OBAAOADgABA4cAQQEB
+  AAOADQAAE4LBg4OBAAOCh//BAQEAUQAIAEACgQACgwEAAQKHAEEBAQBigoMAABOCwYODgQBTgAj/
+  8oAEAAATgoEDg4EAA4KHAAKDgf/BAQEAcQAID/ACgQBAAwECYrKDAAKDAQABA4cAQQEBAGODgwAD
+  gocAUIAKAAAACw==
 out_code_hex: |-
   00000000 - 00001102 - LUI sp, 1
   00000004 - FA010101 - addi sp, sp, -96
@@ -1280,127 +1287,130 @@ out_code_hex: |-
   00000048 - 00001382 - LUI t2, 1
   0000004C - C1838381 - addi t2, t2, -1000
   00000050 - 00538008 - sw t0, 0(t2)
-  00000054 - 0040048F - VSETVLI s1, 0x4
-  00000058 - 00001382 - LUI t2, 1
-  0000005C - C1838381 - addi t2, t2, -1000
-  00000060 - 00038287 - lw t0, 0(t2)
-  00000064 - FFC10101 - addi sp, sp, -4
-  00000068 - 00510008 - sw t0, 0(sp)
-  0000006C - 10000281 - addi t0, zero, 256
-  00000070 - 00028301 - addi t1, t0, 0
-  00000074 - 00010287 - lw t0, 0(sp)
-  00000078 - 00410101 - addi sp, sp, 4
-  0000007C - 0062A283 - slt t0, t0, t1
-  00000080 - 1602AA06 - beq t0, zero, 0x174
-  00000084 - 00000382 - LUI t2, 0
-  00000088 - 00038381 - addi t2, t2, 0
-  0000008C - 00038287 - lw t0, 0(t2)
-  00000090 - 00028381 - addi t2, t0, 0
-  00000094 - FFC10101 - addi sp, sp, -4
-  00000098 - 00710008 - sw t2, 0(sp)
-  0000009C - 00001382 - LUI t2, 1
-  000000A0 - C1838381 - addi t2, t2, -1000
-  000000A4 - 00038287 - lw t0, 0(t2)
-  000000A8 - 00400301 - addi t1, zero, 4
-  000000AC - 0262B283 - mul t0, t0, t1
-  000000B0 - 00028301 - addi t1, t0, 0
-  000000B4 - 00010387 - lw t2, 0(sp)
-  000000B8 - 00410101 - addi sp, sp, 4
-  000000BC - 00638383 - add t2, t2, t1
-  000000C0 - 0003800E - VLOAD v0, 0(t2)
-  000000C4 - 00001382 - LUI t2, 1
-  000000C8 - C2C38381 - addi t2, t2, -980
-  000000CC - 0003800D - VSTORE v0, 0(t2)
-  000000D0 - 00000382 - LUI t2, 0
-  000000D4 - 40838381 - addi t2, t2, 1032
-  000000D8 - 00038287 - lw t0, 0(t2)
-  000000DC - 00028381 - addi t2, t0, 0
-  000000E0 - FFC10101 - addi sp, sp, -4
-  000000E4 - 00710008 - sw t2, 0(sp)
-  000000E8 - 00001382 - LUI t2, 1
-  000000EC - C1838381 - addi t2, t2, -1000
-  000000F0 - 00038287 - lw t0, 0(t2)
-  000000F4 - 00400301 - addi t1, zero, 4
-  000000F8 - 0262B283 - mul t0, t0, t1
-  000000FC - 00028301 - addi t1, t0, 0
-  00000100 - 00010387 - lw t2, 0(sp)
-  00000104 - 00410101 - addi sp, sp, 4
-  00000108 - 00638383 - add t2, t2, t1
-  0000010C - 0003800E - VLOAD v0, 0(t2)
-  00000110 - 00001382 - LUI t2, 1
-  00000114 - C3C38381 - addi t2, t2, -964
-  00000118 - 0003800D - VSTORE v0, 0(t2)
-  0000011C - 00001382 - LUI t2, 1
-  00000120 - C3C38381 - addi t2, t2, -964
-  00000124 - 0003800E - VLOAD v0, 0(t2)
-  00000128 - FF010101 - addi sp, sp, -16
-  0000012C - 0001000D - VSTORE v0, 0(sp)
-  00000130 - 00001382 - LUI t2, 1
-  00000134 - C1C38381 - addi t2, t2, -996
-  00000138 - 0003800E - VLOAD v0, 0(t2)
-  0000013C - FF010101 - addi sp, sp, -16
-  00000140 - 0001000D - VSTORE v0, 0(sp)
-  00000144 - 00001382 - LUI t2, 1
-  00000148 - C2C38381 - addi t2, t2, -980
-  0000014C - 0003800E - VLOAD v0, 0(t2)
-  00000150 - 0001008E - VLOAD v1, 0(sp)
-  00000154 - 01010101 - addi sp, sp, 16
-  00000158 - 0010200C - vmul v0, v0, v1
-  0000015C - 0001008E - VLOAD v1, 0(sp)
-  00000160 - 01010101 - addi sp, sp, 16
-  00000164 - 0010000C - vadd v0, v0, v1
-  00000168 - 00001382 - LUI t2, 1
-  0000016C - C4C38381 - addi t2, t2, -948
-  00000170 - 0003800D - VSTORE v0, 0(t2)
-  00000174 - 00001382 - LUI t2, 1
-  00000178 - C4C38381 - addi t2, t2, -948
-  0000017C - 0003800E - VLOAD v0, 0(t2)
-  00000180 - 00001382 - LUI t2, 1
-  00000184 - 81038381 - addi t2, t2, -2032
-  00000188 - 00038287 - lw t0, 0(t2)
-  0000018C - 00028381 - addi t2, t0, 0
-  00000190 - FFC10101 - addi sp, sp, -4
-  00000194 - 00710008 - sw t2, 0(sp)
-  00000198 - 00001382 - LUI t2, 1
-  0000019C - C1838381 - addi t2, t2, -1000
-  000001A0 - 00038287 - lw t0, 0(t2)
-  000001A4 - 00400301 - addi t1, zero, 4
-  000001A8 - 0262B283 - mul t0, t0, t1
-  000001AC - 00028301 - addi t1, t0, 0
-  000001B0 - 00010387 - lw t2, 0(sp)
-  000001B4 - 00410101 - addi sp, sp, 4
-  000001B8 - 00638383 - add t2, t2, t1
-  000001BC - 0003800D - VSTORE v0, 0(t2)
-  000001C0 - 00001382 - LUI t2, 1
-  000001C4 - C1838381 - addi t2, t2, -1000
-  000001C8 - 00038287 - lw t0, 0(t2)
-  000001CC - FFC10101 - addi sp, sp, -4
-  000001D0 - 00510008 - sw t0, 0(sp)
-  000001D4 - 00400281 - addi t0, zero, 4
-  000001D8 - 00028301 - addi t1, t0, 0
-  000001DC - 00010287 - lw t0, 0(sp)
-  000001E0 - 00410101 - addi sp, sp, 4
-  000001E4 - 00628283 - add t0, t0, t1
-  000001E8 - 00001382 - LUI t2, 1
-  000001EC - C1838381 - addi t2, t2, -1000
-  000001F0 - 00538008 - sw t0, 0(t2)
-  000001F4 - FFF30004 - JAL zero, -0x1a0
-  000001F8 - 00001382 - LUI t2, 1
-  000001FC - 81038381 - addi t2, t2, -2032
-  00000200 - 00038287 - lw t0, 0(t2)
-  00000204 - 00028381 - addi t2, t0, 0
-  00000208 - FFC10101 - addi sp, sp, -4
-  0000020C - 00710008 - sw t2, 0(sp)
-  00000210 - 0FF00281 - addi t0, zero, 255
-  00000214 - 00400301 - addi t1, zero, 4
-  00000218 - 0262B283 - mul t0, t0, t1
-  0000021C - 00028301 - addi t1, t0, 0
-  00000220 - 00010387 - lw t2, 0(sp)
-  00000224 - 00410101 - addi sp, sp, 4
-  00000228 - 00638383 - add t2, t2, t1
-  0000022C - 00038287 - lw t0, 0(t2)
-  00000230 - 0050800A - OUT t0, 1
-  00000234 - 0000000B - HALT
+  00000054 - 00001382 - LUI t2, 1
+  00000058 - C1838381 - addi t2, t2, -1000
+  0000005C - 00038287 - lw t0, 0(t2)
+  00000060 - FFC10101 - addi sp, sp, -4
+  00000064 - 00510008 - sw t0, 0(sp)
+  00000068 - 10000281 - addi t0, zero, 256
+  0000006C - 00028301 - addi t1, t0, 0
+  00000070 - 00010287 - lw t0, 0(sp)
+  00000074 - 00410101 - addi sp, sp, 4
+  00000078 - 0062A283 - slt t0, t0, t1
+  0000007C - 1802A206 - beq t0, zero, 0x184
+  00000080 - 00000382 - LUI t2, 0
+  00000084 - 00038381 - addi t2, t2, 0
+  00000088 - 00038287 - lw t0, 0(t2)
+  0000008C - 00028381 - addi t2, t0, 0
+  00000090 - FFC10101 - addi sp, sp, -4
+  00000094 - 00710008 - sw t2, 0(sp)
+  00000098 - 00001382 - LUI t2, 1
+  0000009C - C1838381 - addi t2, t2, -1000
+  000000A0 - 00038287 - lw t0, 0(t2)
+  000000A4 - 00400301 - addi t1, zero, 4
+  000000A8 - 0262B283 - mul t0, t0, t1
+  000000AC - 00028301 - addi t1, t0, 0
+  000000B0 - 00010387 - lw t2, 0(sp)
+  000000B4 - 00410101 - addi sp, sp, 4
+  000000B8 - 00638383 - add t2, t2, t1
+  000000BC - 0003800E - VLOAD v0, 0(t2)
+  000000C0 - 00001382 - LUI t2, 1
+  000000C4 - C2C38381 - addi t2, t2, -980
+  000000C8 - 0003800D - VSTORE v0, 0(t2)
+  000000CC - 00000382 - LUI t2, 0
+  000000D0 - 40838381 - addi t2, t2, 1032
+  000000D4 - 00038287 - lw t0, 0(t2)
+  000000D8 - 00028381 - addi t2, t0, 0
+  000000DC - FFC10101 - addi sp, sp, -4
+  000000E0 - 00710008 - sw t2, 0(sp)
+  000000E4 - 00001382 - LUI t2, 1
+  000000E8 - C1838381 - addi t2, t2, -1000
+  000000EC - 00038287 - lw t0, 0(t2)
+  000000F0 - 00400301 - addi t1, zero, 4
+  000000F4 - 0262B283 - mul t0, t0, t1
+  000000F8 - 00028301 - addi t1, t0, 0
+  000000FC - 00010387 - lw t2, 0(sp)
+  00000100 - 00410101 - addi sp, sp, 4
+  00000104 - 00638383 - add t2, t2, t1
+  00000108 - 0003800E - VLOAD v0, 0(t2)
+  0000010C - 00001382 - LUI t2, 1
+  00000110 - C3C38381 - addi t2, t2, -964
+  00000114 - 0003800D - VSTORE v0, 0(t2)
+  00000118 - 00001382 - LUI t2, 1
+  0000011C - C3C38381 - addi t2, t2, -964
+  00000120 - 0003800E - VLOAD v0, 0(t2)
+  00000124 - FF010101 - addi sp, sp, -16
+  00000128 - 0001000D - VSTORE v0, 0(sp)
+  0000012C - 00001382 - LUI t2, 1
+  00000130 - C1C38381 - addi t2, t2, -996
+  00000134 - 0003800E - VLOAD v0, 0(t2)
+  00000138 - FF010101 - addi sp, sp, -16
+  0000013C - 0001000D - VSTORE v0, 0(sp)
+  00000140 - 00001382 - LUI t2, 1
+  00000144 - C2C38381 - addi t2, t2, -980
+  00000148 - 0003800E - VLOAD v0, 0(t2)
+  0000014C - 0001008E - VLOAD v1, 0(sp)
+  00000150 - 01010101 - addi sp, sp, 16
+  00000154 - 0010200C - vmul v0, v0, v1
+  00000158 - 0001008E - VLOAD v1, 0(sp)
+  0000015C - 01010101 - addi sp, sp, 16
+  00000160 - 0010000C - vadd v0, v0, v1
+  00000164 - 00001382 - LUI t2, 1
+  00000168 - C4C38381 - addi t2, t2, -948
+  0000016C - 0003800D - VSTORE v0, 0(t2)
+  00000170 - 00001382 - LUI t2, 1
+  00000174 - 81038381 - addi t2, t2, -2032
+  00000178 - 00038287 - lw t0, 0(t2)
+  0000017C - 00028381 - addi t2, t0, 0
+  00000180 - FFC10101 - addi sp, sp, -4
+  00000184 - 00710008 - sw t2, 0(sp)
+  00000188 - 00001382 - LUI t2, 1
+  0000018C - C1838381 - addi t2, t2, -1000
+  00000190 - 00038287 - lw t0, 0(t2)
+  00000194 - 00400301 - addi t1, zero, 4
+  00000198 - 0262B283 - mul t0, t0, t1
+  0000019C - 00028301 - addi t1, t0, 0
+  000001A0 - 00010387 - lw t2, 0(sp)
+  000001A4 - 00410101 - addi sp, sp, 4
+  000001A8 - 00638383 - add t2, t2, t1
+  000001AC - FFC10101 - addi sp, sp, -4
+  000001B0 - 00710008 - sw t2, 0(sp)
+  000001B4 - 00001382 - LUI t2, 1
+  000001B8 - C4C38381 - addi t2, t2, -948
+  000001BC - 0003800E - VLOAD v0, 0(t2)
+  000001C0 - 00010387 - lw t2, 0(sp)
+  000001C4 - 00410101 - addi sp, sp, 4
+  000001C8 - 0003800D - VSTORE v0, 0(t2)
+  000001CC - 00001382 - LUI t2, 1
+  000001D0 - C1838381 - addi t2, t2, -1000
+  000001D4 - 00038287 - lw t0, 0(t2)
+  000001D8 - FFC10101 - addi sp, sp, -4
+  000001DC - 00510008 - sw t0, 0(sp)
+  000001E0 - 00400281 - addi t0, zero, 4
+  000001E4 - 00028301 - addi t1, t0, 0
+  000001E8 - 00010287 - lw t0, 0(sp)
+  000001EC - 00410101 - addi sp, sp, 4
+  000001F0 - 00628283 - add t0, t0, t1
+  000001F4 - 00001382 - LUI t2, 1
+  000001F8 - C1838381 - addi t2, t2, -1000
+  000001FC - 00538008 - sw t0, 0(t2)
+  00000200 - FFF28004 - JAL zero, -0x1b0
+  00000204 - 00001382 - LUI t2, 1
+  00000208 - 81038381 - addi t2, t2, -2032
+  0000020C - 00038287 - lw t0, 0(t2)
+  00000210 - 00028381 - addi t2, t0, 0
+  00000214 - FFC10101 - addi sp, sp, -4
+  00000218 - 00710008 - sw t2, 0(sp)
+  0000021C - 0FF00281 - addi t0, zero, 255
+  00000220 - 00400301 - addi t1, zero, 4
+  00000224 - 0262B283 - mul t0, t0, t1
+  00000228 - 00028301 - addi t1, t0, 0
+  0000022C - 00010387 - lw t2, 0(sp)
+  00000230 - 00410101 - addi sp, sp, 4
+  00000234 - 00638383 - add t2, t2, t1
+  00000238 - 00038287 - lw t0, 0(t2)
+  0000023C - 0050800A - OUT t0, 1
+  00000240 - 0000000B - HALT
 out_data: !!binary |
   AAAAAAAAAAEAAAACAAAAAwAAAAQAAAAFAAAABgAAAAcAAAAIAAAACQAAAAoAAAALAAAADAAAAA0A
   AAAOAAAADwAAABAAAAARAAAAEgAAABMAAAAUAAAAFQAAABYAAAAXAAAAGAAAABkAAAAaAAAAGwAA
@@ -2253,7 +2263,7 @@ out_data_hex: |-
 out_stdout: |
   ============================================================
   769
-  ticks: 18285
+  ticks: 18923
 out_log: |-
   DEBUG    machine:simulation           TICK:    0 PC:   0/ 0 AR:     0  T0:     0 	FETCH: Dispatch, PC+=4
   DEBUG    machine:simulation           TICK:    1 PC:   4/ 5 AR:     0  T0:     0 	LUI, goto FETCH
@@ -2296,10 +2306,10 @@ out_log: |-
 
   ... [LOG TRUNCATED] ...
 
-  DEBUG    machine:simulation           TICK: 18282 PC: 560/ 0 AR:  3088  T0:   769 	FETCH: Dispatch, PC+=4
-  DEBUG    machine:simulation           TICK: 18283 PC: 564/50 AR:  3088  T0:   769 	OUT, goto FETCH
+  DEBUG    machine:simulation           TICK: 18920 PC: 572/ 0 AR:  3088  T0:   769 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK: 18921 PC: 576/50 AR:  3088  T0:   769 	OUT, goto FETCH
   DEBUG    data_path:port_write           output: 769
-  DEBUG    machine:simulation           TICK: 18284 PC: 564/ 0 AR:  3088  T0:   769 	FETCH: Dispatch, PC+=4
-  DEBUG    machine:simulation           TICK: 18285 PC: 568/22 AR:  3088  T0:   769 	HALT
+  DEBUG    machine:simulation           TICK: 18922 PC: 576/ 0 AR:  3088  T0:   769 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK: 18923 PC: 580/22 AR:  3088  T0:   769 	HALT
   INFO     machine:simulation           output_buffer: '769'
   EOF

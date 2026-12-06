@@ -5,31 +5,31 @@
 **Table of Contents**
 
 - [Meow. Транслятор и модель](#meow-транслятор-и-модель)
-- [Язык программирования](#язык-программирования)
-- [Организация памяти](#организация-памяти)
-- [Система команд](#система-команд)
-  - [Набор инструкций](#набор-инструкций)
-    - [Register-Immediate Instructions & jalr (I-type)](#register-immediate-instructions-jalr-i-type)
-    - [Load Upper Immediate & Halt (U-type)](#load-upper-immediate-halt-u-type)
-    - [Register-Register Instructions (R-type)](#register-register-instructions-r-type)
-    - [Jumps (J-type)](#jumps-j-type)
-    - [Branches (B-type)](#branches-b-type)
-    - [Store (S-type)](#store-s-type)
-    - [Load (I-type)](#load-i-type)
-    - [Input (I-type) and Output (S-type)](#input-i-type-and-output-s-type)
-    - [Vector-to-Vector (R-type)](#vector-to-vector-r-type)
-    - [Vector Store (S-type)](#vector-store-s-type)
-    - [Vector Load (I-type)](#vector-load-i-type)
-    - [Set Vector Length (I-type)](#set-vector-length-i-type)
-  - [Кодирование инструкций](#кодирование-инструкций)
-    - [Бинарное представление](#бинарное-представление)
-- [Транслятор](#транслятор)
-- [Модель процессора](#модель-процессора)
-  - [DataPath](#datapath)
-  - [ControlUnit](#controlunit)
-  - [Бинарное представление микроинструкции](#бинарное-представление-микроинструкции)
-- [Тестирование](#тестирование)
-  - [Тестирование векторных инструкций](#тестирование-векторных-инструкций)
+  - [Язык программирования](#язык-программирования)
+  - [Организация памяти](#организация-памяти)
+  - [Система команд](#система-команд)
+    - [Набор инструкций](#набор-инструкций)
+      - [Register-Immediate Instructions \& jalr (I-type)](#register-immediate-instructions--jalr-i-type)
+      - [Load Upper Immediate \& Halt (U-type)](#load-upper-immediate--halt-u-type)
+      - [Register-Register Instructions (R-type)](#register-register-instructions-r-type)
+      - [Jumps (J-type)](#jumps-j-type)
+      - [Branches (B-type)](#branches-b-type)
+      - [Store (S-type)](#store-s-type)
+      - [Load (I-type)](#load-i-type)
+      - [Input (I-type) and Output (S-type)](#input-i-type-and-output-s-type)
+      - [Vector-to-Vector (R-type)](#vector-to-vector-r-type)
+      - [Vector Store (S-type)](#vector-store-s-type)
+      - [Vector Load (I-type)](#vector-load-i-type)
+      - [Set Vector Length (I-type)](#set-vector-length-i-type)
+    - [Кодирование инструкций](#кодирование-инструкций)
+      - [Бинарное представление](#бинарное-представление)
+  - [Транслятор](#транслятор)
+  - [Модель процессора](#модель-процессора)
+    - [DataPath](#datapath)
+    - [ControlUnit](#controlunit)
+    - [Бинарное представление микроинструкции](#бинарное-представление-микроинструкции)
+  - [Тестирование](#тестирование)
+    - [Тестирование векторных инструкций](#тестирование-векторных-инструкций)
 
 ## <!-- markdown-toc end -->
 
@@ -681,7 +681,7 @@ int128_statement    = "int128" "." "setLength",
 - [test/golden/four_lane_scalar.yml](test/golden/four_lane_scalar.yml)
   - 676 тактов
 - [test/golden/four_lane_vector.yml](test/golden/four_lane_vector.yml)
-  - 1781 такт
+  - 1799 такт
 
 Как видим, векторная реализация оказывается крайне неэффективной (в 3 раза больше тактов). Это вызвано специфическим способом сохранения данных в вектор и выгрузки из вектора.
 
@@ -692,7 +692,7 @@ int128_statement    = "int128" "." "setLength",
 - [test/golden/array_transform_scalar.yml](test/golden/array_transform_scalar.yml)
   - 53611 тактов
 - [test/golden/array_transform_vector.yml](test/golden/array_transform_vector.yml)
-  - 18285 тактов
+  - 18923 тактов
 
 Пример использования транслятора:
 

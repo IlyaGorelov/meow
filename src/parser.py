@@ -35,14 +35,16 @@ from parser_node_types import (
     INPUT,
     INT,
     LONG,
+    METHOD_CALL,
     OUTPUT,
     PARAMETER,
     PROGRAM,
     RETURN_NODE,
-    SET_VECTOR_LENGTH,
     UNARY,
     VAR_DECLARATION,
     VARIABLE,
+    VECTOR_CREATION,
+    VECTOR_INT,
     WHILE_NODE,
 )
 
@@ -66,7 +68,7 @@ BINARY_OPERATORS = {
 
 TYPE_TOKENS = {
     "int": "INT",
-    "int128": "INT128",
+    "vectorInt": "VECTOR_INT",
     "long": "LONG",
     "byte": "BYTE",
     "string": "STRING",
@@ -159,15 +161,11 @@ class Parser:
         if parser is not None:
             return parser()
 
-        if token_type == TYPE_TOKENS["int128"] and self.next()["type"] == PUNCTUATION["."]:
-            self.pos += 2
-            return self.parse_int128_static_func()
-
         if token_type in TYPE_TOKENS.values():
             return self.parse_declaration_or_function()
 
         if self.is_current_token_in(IDENTIFIER):
-            if self.next()["type"] == "LPAREN":
+            if self.next()["type"] in ("LPAREN", "DOT"):
                 return self.parse_call_statement()
             return self.parse_assignment()
 
@@ -232,6 +230,17 @@ class Parser:
 
         self.pos += 1
 
+        if token_type == TYPE_TOKENS["vectorInt"]:
+            self.expect("LESS", "'<'")
+            self.pos += 1
+
+            length = self.parse_expression(stop_tokens=("GREATER",))
+
+            self.expect("GREATER", "'>'")
+            self.pos += 1
+
+            return str(VECTOR_INT + str(length["value"]))
+
         if self.is_current_token_in(PUNCTUATION["["]):
             if token_type not in ARRAY_TYPES.values():
                 self.error(f"arrays of {token_type} are not allowed yet")
@@ -246,8 +255,58 @@ class Parser:
 
         return str(token_type).lower()
 
+    def parse_vector_creation(self):
+        self.expect(KEYWORDS["new"])
+        self.pos += 1
+
+        self.expect(TYPE_TOKENS["vectorInt"], "vectorInt")
+        self.pos += 1
+
+        self.expect("LESS", "'<'")
+        self.pos += 1
+
+        length = self.parse_expression(stop_tokens=("GREATER",))
+
+        self.expect("GREATER", "'>'")
+        self.pos += 1
+
+        self.expect("LPAREN", "'('")
+        self.pos += 1
+
+        if self.is_current_token_in(PUNCTUATION["{"]):
+            elements = self.parse_array_creation_with_elements()["elements"]
+
+            self.expect("RPAREN", "')'")
+            self.pos += 1
+
+            return self.node(
+                VECTOR_CREATION,
+                length=length,
+                elements=elements,
+            )
+
+        source = self.parse_expression()
+
+        self.expect("COMMA", "',' after vector source")
+        self.pos += 1
+
+        offset = self.parse_expression()
+
+        self.expect("RPAREN", "')'")
+        self.pos += 1
+
+        return self.node(
+            VECTOR_CREATION,
+            length=length,
+            source=source,
+            offset=offset,
+        )
+
     def parse_initializer(self):
         if self.is_current_token_in(KEYWORDS["new"]):
+            if self.next()["type"] == TYPE_TOKENS["vectorInt"]:
+                return self.parse_vector_creation()
+
             return self.parse_array_creation()
 
         if self.is_current_token_in(PUNCTUATION["{"]):
@@ -295,10 +354,13 @@ class Parser:
 
         return str(token_type).lower()
 
-    def parse_expression(self, min_precedence=1):
+    def parse_expression(self, min_precedence=1, stop_tokens=()):
         left = self.parse_unary()
 
         while True:
+            if self.current()["type"] in stop_tokens:
+                break
+
             token_type = self.current()["type"]
             operator_info = BINARY_OPERATORS.get(token_type)
 
@@ -310,7 +372,7 @@ class Parser:
                 break
 
             self.pos += 1
-            right = self.parse_expression(precedence + 1)
+            right = self.parse_expression(precedence + 1, stop_tokens)
 
             left = self.node(
                 BINARY,
@@ -335,17 +397,51 @@ class Parser:
     def parse_postfix(self):
         expression = self.parse_primary()
 
-        while self.is_current_token_in(PUNCTUATION["["]):
-            self.pos += 1
-            index = self.parse_expression()
-            self.expect("RBRACKET", "']'")
-            self.pos += 1
+        while True:
+            if self.is_current_token_in(PUNCTUATION["["]):
+                self.pos += 1
+                index = self.parse_expression()
 
-            expression = self.node(
-                "index",
-                array=expression,
-                index=index,
-            )
+                self.expect("RBRACKET", "']'")
+                self.pos += 1
+
+                expression = self.node(
+                    INDEX,
+                    array=expression,
+                    index=index,
+                )
+
+            elif self.is_current_token_in(PUNCTUATION["."]):
+                self.pos += 1
+
+                self.expect(IDENTIFIER, "method name")
+                name = self.current()["value"]
+                self.pos += 1
+
+                self.expect("LPAREN", "'('")
+                self.pos += 1
+
+                args = []
+
+                if not self.is_current_token_in("RPAREN"):
+                    args.append(self.parse_expression())
+
+                    while self.is_current_token_in(PUNCTUATION[","]):
+                        self.pos += 1
+                        args.append(self.parse_expression())
+
+                self.expect("RPAREN", "')'")
+                self.pos += 1
+
+                expression = self.node(
+                    METHOD_CALL,
+                    owner=expression,
+                    name=name,
+                    args=args,
+                )
+
+            else:
+                break
 
         return expression
 
@@ -487,15 +583,11 @@ class Parser:
         ):
             return self.parse_keyword_term()
 
-        if self.is_current_token_in(TYPE_TOKENS["int128"]) and self.next()["type"] == PUNCTUATION["."]:
-            self.pos += 2
-            return self.parse_int128_static_func()
-
         if self.is_current_token_in(*TYPE_TOKENS.values()):
             return self.parse_var_declaration()
 
         if self.is_current_token_in(IDENTIFIER):
-            if self.next()["type"] == "LPAREN":
+            if self.next()["type"] in ("LPAREN", "DOT"):
                 return self.parse_call_statement()
             return self.parse_assignment()
 
@@ -661,7 +753,7 @@ class Parser:
         return target
 
     def parse_call_statement(self):
-        call = self.parse_function_call()
+        call = self.parse_expression()
         self.expect("SEMICOLON", "';'")
         self.pos += 1
         return self.node(CALL_STATEMENT, call=call)
@@ -674,23 +766,6 @@ class Parser:
         self.pos += 1
 
         return self.node(INPUT)
-
-    def parse_int128_static_func(self):
-        if self.is_current_token_in(KEYWORDS["setLength"]):
-            self.pos += 1
-            self.expect(PUNCTUATION["("])
-            self.pos += 1
-            value = self.parse_expression()
-            self.expect(PUNCTUATION[")"])
-            self.pos += 1
-
-            self.expect(PUNCTUATION[";"])
-            self.pos += 1
-
-            return self.node(SET_VECTOR_LENGTH, value=value)
-
-        self.error("Expected setLength")
-        return None
 
     def decode_char(self, value):
         escapes = {

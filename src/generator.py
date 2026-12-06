@@ -17,12 +17,14 @@ from parser_node_types import (
     INPUT,
     INT,
     LONG,
+    METHOD_CALL,
     OUTPUT,
     RETURN_NODE,
-    SET_VECTOR_LENGTH,
     UNARY,
     VAR_DECLARATION,
     VARIABLE,
+    VECTOR_CREATION,
+    VECTOR_INT,
     WHILE_NODE,
 )
 
@@ -131,9 +133,6 @@ class CodeGenerator:
         elif node_type == IF_NODE:
             self.generate_if(node)
 
-        elif node_type == SET_VECTOR_LENGTH:
-            self.generate_set_vector_length(node)
-
         else:
             self.error(
                 f"Unsupported statement: {node_type}",
@@ -142,7 +141,7 @@ class CodeGenerator:
 
     def generate_declaration(self, node):
         name = node["name"]
-        type_name = str(node["var_type"])
+        type_name = node["var_type"]
 
         if self.current_function is None:
             self.generate_global_declaration(node, name, type_name)
@@ -154,7 +153,7 @@ class CodeGenerator:
 
         self.generate_local_variable_declaration(node, name, type_name)
 
-    def generate_global_declaration(self, node, name, type_name):
+    def generate_global_declaration(self, node, name, var_type):
         is_const = node["type"] == CONST_DECLARATION
         value = node.get("value")
         label = f"global_{name}"
@@ -163,23 +162,24 @@ class CodeGenerator:
             self.error(f"{name} is already defined", node)
 
         self.globals[name] = {
-            "type": type_name,
+            "type": var_type,
             "label": label,
             "storage": "global",
             "is_const": is_const,
         }
 
-        if type_name.endswith("[]"):
+        if var_type.endswith("[]"):
             self.declare_array(node)
             return
+        if var_type.startswith(VECTOR_INT):
+            self.declare_vector(node)
 
-        if self.declare_global_storage(label, type_name, value):
-            return
+        self.declare_global_storage(label, var_type, value)
 
         if value is None:
             self.error("Decalaration without a value", node)
 
-        self.initialize_global_variable(name, label, type_name, value)
+        self.initialize_global_variable(name, label, var_type, value)
 
     def declare_global_storage(self, label, type_name, value):
         if type_name == LONG:
@@ -191,20 +191,12 @@ class CodeGenerator:
         elif type_name == INT:
             self.data.append(f"{label}: .word 0")
 
-        elif type_name == "int128":
-            if value["type"] == ARRAY_CREATION_WITH_ELEMENTS:
-                elements = [str(e["value"]) for e in value["elements"]]
-                elements += ["0"] * (4 - len(elements))
-                self.data.append(f"{label}: .word {', '.join(elements)}")
-                return True
-
-            self.data.append(f"{label}: .word 0, 0, 0, 0")
-
-        return False
-
     def initialize_global_variable(self, name, label, type_name, value):
         is_long = type_name == LONG
-        is_vector = type_name == "int128"
+        is_vector = type_name.startswith(VECTOR_INT)
+
+        if is_vector and value["type"] == VECTOR_CREATION and "elements" in value:
+            return
 
         if is_long and self.expression_type(value) != LONG:
             self.append("addi t1, zero, 0")
@@ -307,10 +299,26 @@ class CodeGenerator:
             self.append("sw t0, 0(t1)")
 
         if value["type"] != FUNCTION_CALL:
-            self.data.append(f"{data_label}: {directive} {', '.join(elements)}")
+            self.data.append(
+                f"{data_label}: {directive} {', '.join(elements)}")
             self.load_global_address("t0", data_label)
             self.load_global_address("t1", label)
             self.append("sw t0, 0(t1)")
+
+    def declare_vector(self, node, label=None):
+        length = int(node["var_type"].split(VECTOR_INT)[1])
+        value = node["value"]
+        name = node["name"]
+
+        if label is None:
+            label = f"global_{name}"
+
+        if "elements" in value:
+            elements = [str(e["value"]) for e in value["elements"]]
+        else:
+            elements = ["0"] * length  # data + null-terminator
+
+        self.data.append(f"{label}: .word {', '.join(elements)}")
 
     def generate_assignment(self, node):
         target = node["target"]
@@ -328,14 +336,14 @@ class CodeGenerator:
         if info.get("is_const", False):
             self.error("Can't assign to const", node)
 
-        if info["type"] == "int128":
+        if info["type"].startswith(VECTOR_INT):
             self.generate_vector_expression(value)
         else:
             self.generate_expression(value)
 
         if info["type"] == LONG:
             self.store_long_variable(info)
-        elif info["type"] == "int128":
+        elif info["type"].startswith(VECTOR_INT):
             self.store_vector_variable(info)
         else:
             self.store_variable(name, "t0")
@@ -497,15 +505,32 @@ class CodeGenerator:
         elif node_type == FUNCTION_CALL:
             self.generate_function_call(node)
 
+        elif node_type == METHOD_CALL:
+            self.generate_method_call(node)
+
         elif node_type == INPUT:
             self.append("in t0, 0")
         return
 
+    def set_vector_length(self, length):
+        if self.vl != length:
+            self.append(f"vsetvli s1, {length}")
+            self.vl = length
+
     def generate_vector_expression(self, node):
         node_type = node["type"]
 
-        if node_type == INDEX:
-            self.generate_array_address(node)
+        if node_type == VECTOR_CREATION and "elements" not in node:
+            source = node["source"]
+            offset = node["offset"]
+            self.generate_array_address({"array": source, "index": offset})
+            length = node["length"]
+
+            if isinstance(length, dict):
+                length = length["value"]
+
+            self.set_vector_length(length)
+
             self.append("vload v0, 0(t2)")
             return
 
@@ -523,9 +548,11 @@ class CodeGenerator:
         left_type = self.expression_type(node["left"])
         right_type = self.expression_type(node["right"])
 
-        is_long = self.base_type(left_type) == LONG or self.base_type(right_type) == LONG
+        is_long = self.base_type(
+            left_type) == LONG or self.base_type(right_type) == LONG
 
-        is_vector = self.base_type(left_type) == "int128" or self.base_type(right_type) == "int128"
+        is_vector = self.base_type(
+            left_type) == "int128" or self.base_type(right_type) == "int128"
 
         if is_long:
             self.generate_long_binary(node)
@@ -751,6 +778,28 @@ class CodeGenerator:
 
         for i in range(reg_index - 1, -1, -1):
             self.pop(f"a{i}")
+
+        return
+
+    def generate_method_call(self, node):
+        caller = node["owner"]
+
+        if node["name"] != "copyTo":
+            self.error(f"Unknown method {node['name']}")
+
+        array, offset, count = node["args"][0], node["args"][1], node["args"][2]
+
+        self.generate_array_address({"array": array, "index": offset})
+
+        self.push("t2")
+
+        self.load_variable(caller["name"])
+
+        self.set_vector_length(count["value"])
+
+        self.pop("t2")
+
+        self.append("vstore v0, 0(t2)")
 
         return
 
@@ -1113,7 +1162,7 @@ class CodeGenerator:
         if var_type == LONG:
             self.append(f"mv t1, a{register_index + 1}")
 
-    def load_local_variable(self, info, var_type):
+    def load_local_variable(self, info, var_type: str):
         offset = info["offset"]
 
         if var_type == LONG:
@@ -1121,14 +1170,15 @@ class CodeGenerator:
             self.append(f"lw t1, {offset + 4}(s0)")
             return
 
-        if var_type == "int128":
+        if var_type.startswith(VECTOR_INT):
+            self.set_vector_length(int(var_type[-1]))
             self.append(f"vload v0, {offset}(s0)")
             return
 
         instruction = "lb" if var_type in (BYTE, BOOL) else "lw"
         self.append(f"{instruction} t0, {offset}(s0)")
 
-    def load_global_variable(self, info, var_type):
+    def load_global_variable(self, info, var_type: str):
         self.load_global_address("t2", info["label"])
 
         if var_type == LONG:
@@ -1136,7 +1186,8 @@ class CodeGenerator:
             self.append("lw t1, 4(t2)")
             return
 
-        if var_type == "int128":
+        if var_type.startswith(VECTOR_INT):
+            self.set_vector_length(int(var_type[-1]))
             self.append("vload v0, 0(t2)")
             return
 

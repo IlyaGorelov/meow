@@ -1,6 +1,6 @@
 KEYWORDS = {
     "int": "INT",
-    "int128": "INT128",
+    "vectorInt": "VECTOR_INT",
     "long": "LONG",
     "byte": "BYTE",
     "string": "STRING",
@@ -18,7 +18,6 @@ KEYWORDS = {
     "continue": "CONTINUE",
     "break": "BREAK",
     "return": "RETURN",
-    "setLength": "SET_LENGTH",
 }
 
 OPERATORS = {

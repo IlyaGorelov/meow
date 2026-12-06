@@ -2,3 +2,6 @@ bin/
 out/
 __pycache__/
 input.txt
+.pytest_cache/
+.ruff_cache/
+examples/

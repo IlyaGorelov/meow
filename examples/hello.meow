@@ -1,8 +1,0 @@
-string s = "Hello, World!";
-
-int i = 0;
-
-while (i<13){
-    meow(s[i]);
-    i = i+1;
-}

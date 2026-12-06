@@ -25,4 +25,6 @@ LONG = "long"  # value
 STRING = "string"  # value
 BYTE = "byte"  # value
 BOOL = "bool"  # value
-SET_VECTOR_LENGTH = "setLength"  # value
+VECTOR_INT = "vector_int"  # length
+VECTOR_CREATION = "vector_creation"  # length, source, offset OR elements
+METHOD_CALL = "method_call"  # object, name, args
