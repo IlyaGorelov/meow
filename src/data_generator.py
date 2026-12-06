@@ -3,6 +3,7 @@ class DataGenerator:
         self.DIRECTIVES = {".byte": 1, ".word": 4, ".long": 8}
         self.data = bytearray()
         self.labels = {}
+        self.entries = []
 
     def add_label(self, name):
         self.labels[name] = len(self.data)
@@ -13,20 +14,29 @@ class DataGenerator:
 
         number &= (1 << (size * 8)) - 1
 
-        self.data.extend(number.to_bytes(size, byteorder="big"))
+        address = len(self.data)
+        encoded = number.to_bytes(size, byteorder="big")
+        self.data.extend(encoded)
 
-    def generate(self, code):
+        self.entries.append(
+            {
+                "address": address,
+                "directive": directive,
+                "value": number,
+                "hex": encoded.hex().upper(),
+            }
+        )
+
+    def generate(self, data: str):
         self.data = bytearray()
         self.labels = {}
+        self.entries = []
 
-        for line_number, line in enumerate(code.splitlines()):
+        for line in data.splitlines():
             line = line.strip()
 
-            if line == ".data":
+            if not line or line == ".data":
                 continue
-
-            if line == ".text":
-                break
 
             if ":" in line:
                 label, line = line.split(":", 1)
@@ -43,15 +53,22 @@ class DataGenerator:
 
         return bytes(self.data)
 
-    def to_hex(self, binary_data):
+    def to_hex(self, binary_data=None):
         result = []
+        labels_by_address = {}
 
-        for i in range(0, len(binary_data), 4):
-            chunk = binary_data[i : i + 4]
+        for name, address in self.labels.items():
+            labels_by_address.setdefault(address, []).append(name)
 
-            address = i
-            hex_value = chunk.hex().upper()
+        for entry in self.entries:
+            address = entry["address"]
 
-            result.append(f"{address:08X} - {hex_value}")
+            for label in labels_by_address.get(address, []):
+                result.append(f"{address:08X} <{label}>:")
+
+            result.append(f"{address:08X} - {entry['directive']} {entry['value']}")
+
+        for label in labels_by_address.get(len(self.data), []):
+            result.append(f"{len(self.data):08X} <{label}>:")
 
         return "\n".join(result)

@@ -453,56 +453,38 @@ class Assembler:
         return bytes(result)
 
     @staticmethod
-    def to_hex(code):
-        code = Assembler.assemble(code)
+    def to_hex(resolved_code, display_code=None):
+        if display_code is None:
+            display_code = resolved_code
+
+        labels = Assembler.get_labels(resolved_code)
+        labels_by_address = {}
+
+        for name, address in labels.items():
+            labels_by_address.setdefault(address, []).append(name)
+
+        machine_code = Assembler.assemble(resolved_code)
+
+        display_instructions = [
+            line.strip()
+            for line in display_code.splitlines()
+            if line.strip() and line.strip() != ".text" and not line.strip().endswith(":")
+        ]
+
         result = []
 
-        register_names = {number: name for name, number in registers.items() if not name.startswith("v")}
+        for index, instruction in enumerate(machine_code):
+            address = index * 4
 
-        def reg(number, vector=False):
-            return f"v{number}" if vector else register_names[number]
+            for label in labels_by_address.get(address, []):
+                result.append(f"{address:08X} <{label}>:")
 
-        decoders = {
-            Opcode.OP: Assembler.decode_r_type,
-            Opcode.OPIMM: Assembler.decode_i_type,
-            Opcode.LUI: Assembler.decode_lui,
-            Opcode.JAL: Assembler.decode_jal,
-            Opcode.JALR: Assembler.decode_jalr,
-            Opcode.BRANCH: Assembler.decode_branch,
-            Opcode.LOAD: Assembler.decode_load,
-            Opcode.STORE: Assembler.decode_store,
-            Opcode.IN: Assembler.decode_in,
-            Opcode.OUT: Assembler.decode_out,
-            Opcode.HALT: Assembler.decode_halt,
-            Opcode.VECTOR: Assembler.decode_vector,
-            Opcode.VSETVLI: Assembler.decode_vsetvli,
-            Opcode.VLOAD: Assembler.decode_vload,
-            Opcode.VSTORE: Assembler.decode_vstore,
-        }
+            result.append(f"{address:08X} - {instruction:08X} - {display_instructions[index]}")
 
-        for i, instruction in enumerate(code):
-            opcode = instruction & 0x7F
-            rd = (instruction >> 7) & 0x1F
-            funct3 = (instruction >> 12) & 0x7
-            rs1 = (instruction >> 15) & 0x1F
-            rs2 = (instruction >> 20) & 0x1F
-            funct7 = (instruction >> 25) & 0x7F
+        end_address = len(machine_code) * 4
 
-            op = binary_to_opcode[opcode]
-            mnemonic = op.value
-
-            decoder = decoders.get(op)
-
-            if decoder is None:
-                operands = ""
-            else:
-                mnemonic, operands = decoder(instruction, rd, rs1, rs2, funct3, funct7, reg)
-
-            hex_word = f"{instruction:08X}"
-            address = i * 4
-            assembly = f"{mnemonic} {operands}".strip()
-
-            result.append(f"{address:08X} - {hex_word} - {assembly}")
+        for label in labels_by_address.get(end_address, []):
+            result.append(f"{end_address:08X} <{label}>:")
 
         return "\n".join(result)
 
@@ -539,6 +521,31 @@ class Assembler:
     def decode_jalr(instruction, rd, rs1, rs2, funct3, funct7, reg):
         imm = Assembler.sign_extend(instruction >> 20, 12)
         return "JALR", f"{reg(rd)}, {imm}({reg(rs1)})"
+
+    @staticmethod
+    def get_labels(code):
+        labels = {}
+        address = 0
+        in_text = False
+
+        for line in code.splitlines():
+            line = line.strip()
+
+            if line == ".text":
+                in_text = True
+                continue
+
+            if not in_text or not line:
+                continue
+
+            if line.endswith(":"):
+                labels[line[:-1]] = address
+                continue
+
+            if Assembler.assemble_instruction(line) is not None:
+                address += 4
+
+        return labels
 
     @staticmethod
     def decode_branch(instruction, rd, rs1, rs2, funct3, funct7, reg):

@@ -75,16 +75,17 @@ class CodeGenerator:
         for func_node in self.functions.values():
             self.generate_function(func_node)
 
-        output = []
+        out_data = []
+        out_text = []
 
         if self.data:
-            output.append(".data")
-            output.extend(self.data)
+            out_data.append(".data")
+            out_data.extend(self.data)
 
-        output.append(".text")
-        output.extend(self.code)
+        out_text.append(".text")
+        out_text.extend(self.code)
 
-        return "\n".join(output) + "\n"
+        return "\n".join(out_data) + "\n", "\n".join(out_text) + "\n"
 
     def error(self, message, node=None):
         line = node.get("line") if node is not None else None
@@ -1234,13 +1235,13 @@ class CodeGenerator:
         return addresses
 
     @staticmethod
-    def resolve_code_addresses(code: str):
-        addresses = CodeGenerator.get_code_addresses(code)
+    def resolve_text_addresses(text: str):
+        addresses = CodeGenerator.get_code_addresses(text)
         in_text = False
         result = []
         address = 0
 
-        for line in code.splitlines():
+        for line in text.splitlines():
             text = line.strip()
 
             if text == ".text":
@@ -1312,12 +1313,12 @@ class CodeGenerator:
         return upper, lower
 
     @staticmethod
-    def resolve_data_references(code: str):
-        addresses = CodeGenerator.get_data_addresses(code)
+    def resolve_data_references(data: str, text: str):
+        addresses = CodeGenerator.get_data_addresses(data)
 
         result = []
 
-        for line in code.splitlines():
+        for line in text.splitlines():
             parts = line.split()
 
             for i, part in enumerate(parts):
