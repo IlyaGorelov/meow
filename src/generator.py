@@ -299,8 +299,7 @@ class CodeGenerator:
             self.append("sw t0, 0(t1)")
 
         if value["type"] != FUNCTION_CALL:
-            self.data.append(
-                f"{data_label}: {directive} {', '.join(elements)}")
+            self.data.append(f"{data_label}: {directive} {', '.join(elements)}")
             self.load_global_address("t0", data_label)
             self.load_global_address("t1", label)
             self.append("sw t0, 0(t1)")
@@ -548,11 +547,9 @@ class CodeGenerator:
         left_type = self.expression_type(node["left"])
         right_type = self.expression_type(node["right"])
 
-        is_long = self.base_type(
-            left_type) == LONG or self.base_type(right_type) == LONG
+        is_long = self.base_type(left_type) == LONG or self.base_type(right_type) == LONG
 
-        is_vector = self.base_type(
-            left_type) == "int128" or self.base_type(right_type) == "int128"
+        is_vector = self.base_type(left_type) == "int128" or self.base_type(right_type) == "int128"
 
         if is_long:
             self.generate_long_binary(node)
