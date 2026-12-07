@@ -1,0 +1,222 @@
+in_source: |
+  meow(fibonacci(hear()));
+
+  int fibonacci(int n) {
+      if (n <= 1) {
+          return n;
+      }
+
+      return fibonacci(n - 1) + fibonacci(n - 2);
+  }
+
+in_stdin: |
+  10
+in_stdout_repr: dec
+ast:
+  type: program
+  body:
+  - type: output
+    value:
+      type: function_call
+      name: fibonacci
+      args:
+      - type: input
+  - type: function
+    return_type: int
+    name: fibonacci
+    params:
+    - type: parameter
+      param_type: int
+      name: n
+    body:
+    - type: if
+      condition:
+        type: binary
+        operator: <=
+        left:
+          type: variable
+          name: n
+        right:
+          type: int
+          value: 1
+      body:
+      - type: return
+        value:
+          type: variable
+          name: n
+      else_body:
+    - type: return
+      value:
+        type: binary
+        operator: +
+        left:
+          type: function_call
+          name: fibonacci
+          args:
+          - type: binary
+            operator: '-'
+            left:
+              type: variable
+              name: n
+            right:
+              type: int
+              value: 1
+        right:
+          type: function_call
+          name: fibonacci
+          args:
+          - type: binary
+            operator: '-'
+            left:
+              type: variable
+              name: n
+            right:
+              type: int
+              value: 2
+out_code: !!binary |
+  AAARAvoBAQEAAAKJ/8EBAQChAAgAAoUBAACghAAFAoEAAQUHAEEBAQBQgAoAAAAL/4EBAQARAggA
+  gQAIAAEEAQAFAoH/wQEBAFEACAAQAoEAAoMBAAEChwBBAQEAUyKDABKygQACqAYABQKBAAKFAQAE
+  4AQAAAAEAAUCgf/BAQEAUQAIABACgQACgwEAAQKHAEEBAQBikoP/wQEBAKEACAAChQH//ECEAAUC
+  gQABBQcAQQEB/8EBAQBRAAgABQKB/8EBAQBRAAgAIAKBAAKDAQABAocAQQEBAGKSg//BAQEAoQAI
+  AAKFAf/6IIQABQKBAAEFBwBBAQEAAoMBAAEChwBBAQEAYoKDAAKFAQAAAAQARACHAAQChwCEAQEA
+  AoQBAACABQ==
+
+out_code_hex: |-
+  00000000 <_start>:
+  00000000 - 00001102 - lui sp, 1
+  00000004 - FA010101 - addi sp, sp, -96
+  00000008 - 00000289 - in t0, 0
+  0000000C - FFC10101 - addi sp, sp, -4
+  00000010 - 00A10008 - sw a0, 0(sp)
+  00000014 - 00028501 - mv a0, t0
+  00000018 - 0000A084 - jal ra, fn_fibonacci
+  0000001C - 00050281 - mv t0, a0
+  00000020 - 00010507 - lw a0, 0(sp)
+  00000024 - 00410101 - addi sp, sp, 4
+  00000028 - 0050800A - out t0, 1
+  0000002C - 0000000B - halt
+  00000030 <fn_fibonacci>:
+  00000030 - FF810101 - addi sp, sp, -8
+  00000034 - 00110208 - sw ra, 4(sp)
+  00000038 - 00810008 - sw s0, 0(sp)
+  0000003C - 00010401 - mv s0, sp
+  00000040 - 00050281 - mv t0, a0
+  00000044 - FFC10101 - addi sp, sp, -4
+  00000048 - 00510008 - sw t0, 0(sp)
+  0000004C - 00100281 - addi t0, zero, 1
+  00000050 - 00028301 - mv t1, t0
+  00000054 - 00010287 - lw t0, 0(sp)
+  00000058 - 00410101 - addi sp, sp, 4
+  0000005C - 00532283 - slt t0, t1, t0
+  00000060 - 0012B281 - xori t0, t0, 1
+  00000064 - 0002A806 - beq t0, zero, .else_1
+  00000068 - 00050281 - mv t0, a0
+  0000006C - 00028501 - mv a0, t0
+  00000070 - 0004E004 - j .fibonacci_end_0
+  00000074 - 00000004 - j .endif_2
+  00000078 <.else_1>:
+  00000078 <.endif_2>:
+  00000078 - 00050281 - mv t0, a0
+  0000007C - FFC10101 - addi sp, sp, -4
+  00000080 - 00510008 - sw t0, 0(sp)
+  00000084 - 00100281 - addi t0, zero, 1
+  00000088 - 00028301 - mv t1, t0
+  0000008C - 00010287 - lw t0, 0(sp)
+  00000090 - 00410101 - addi sp, sp, 4
+  00000094 - 00629283 - sub t0, t0, t1
+  00000098 - FFC10101 - addi sp, sp, -4
+  0000009C - 00A10008 - sw a0, 0(sp)
+  000000A0 - 00028501 - mv a0, t0
+  000000A4 - FFFC4084 - jal ra, fn_fibonacci
+  000000A8 - 00050281 - mv t0, a0
+  000000AC - 00010507 - lw a0, 0(sp)
+  000000B0 - 00410101 - addi sp, sp, 4
+  000000B4 - FFC10101 - addi sp, sp, -4
+  000000B8 - 00510008 - sw t0, 0(sp)
+  000000BC - 00050281 - mv t0, a0
+  000000C0 - FFC10101 - addi sp, sp, -4
+  000000C4 - 00510008 - sw t0, 0(sp)
+  000000C8 - 00200281 - addi t0, zero, 2
+  000000CC - 00028301 - mv t1, t0
+  000000D0 - 00010287 - lw t0, 0(sp)
+  000000D4 - 00410101 - addi sp, sp, 4
+  000000D8 - 00629283 - sub t0, t0, t1
+  000000DC - FFC10101 - addi sp, sp, -4
+  000000E0 - 00A10008 - sw a0, 0(sp)
+  000000E4 - 00028501 - mv a0, t0
+  000000E8 - FFFA2084 - jal ra, fn_fibonacci
+  000000EC - 00050281 - mv t0, a0
+  000000F0 - 00010507 - lw a0, 0(sp)
+  000000F4 - 00410101 - addi sp, sp, 4
+  000000F8 - 00028301 - mv t1, t0
+  000000FC - 00010287 - lw t0, 0(sp)
+  00000100 - 00410101 - addi sp, sp, 4
+  00000104 - 00628283 - add t0, t0, t1
+  00000108 - 00028501 - mv a0, t0
+  0000010C - 00000004 - j .fibonacci_end_0
+  00000110 <.fibonacci_end_0>:
+  00000110 - 00440087 - lw ra, 4(s0)
+  00000114 - 00040287 - lw t0, 0(s0)
+  00000118 - 00840101 - addi sp, s0, 8
+  0000011C - 00028401 - mv s0, t0
+  00000120 - 00008005 - jalr zero, 0(ra)
+
+out_data: !!binary |
+
+out_data_hex: |
+
+out_stdout: |
+  ============================================================
+  55
+  ticks: 16092
+
+out_log: |-
+  DEBUG    machine:simulation           TICK:    0 PC:   0/ 0 AR:     0  T0:     0 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:    1 PC:   4/ 5 AR:     0  T0:     0 	LUI, goto FETCH
+  DEBUG    machine:simulation           TICK:    2 PC:   4/ 0 AR:     0  T0:     0 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:    3 PC:   8/ 1 AR:     0  T0:     0 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:    4 PC:   8/ 0 AR:     0  T0:     0 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:    5 PC:  12/49 AR:     0  T0:     0 	IN, goto FETCH
+  DEBUG    data_path:input_read           input: 10
+  DEBUG    machine:simulation           TICK:    6 PC:  12/ 0 AR:     0  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:    7 PC:  16/ 1 AR:     0  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:    8 PC:  16/ 0 AR:     0  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:    9 PC:  20/41 AR:     0  T0:    10 	SW: AR = rs1 + imm
+  DEBUG    machine:simulation           TICK:   10 PC:  20/42 AR:  3996  T0:    10 	SW: MEMORY OPERATION, goto FETCH
+  DEBUG    machine:simulation           TICK:   11 PC:  20/ 0 AR:  3996  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   12 PC:  24/ 1 AR:  3996  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   13 PC:  24/ 0 AR:  3996  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   14 PC:  28/20 AR:  3996  T0:    10 	JAL, goto FETCH
+  DEBUG    machine:simulation           TICK:   15 PC:  48/ 0 AR:  3996  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   16 PC:  52/ 1 AR:  3996  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   17 PC:  52/ 0 AR:  3996  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   18 PC:  56/41 AR:  3996  T0:    10 	SW: AR = rs1 + imm
+  DEBUG    machine:simulation           TICK:   19 PC:  56/42 AR:  3992  T0:    10 	SW: MEMORY OPERATION, goto FETCH
+  DEBUG    machine:simulation           TICK:   20 PC:  56/ 0 AR:  3992  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   21 PC:  60/41 AR:  3992  T0:    10 	SW: AR = rs1 + imm
+  DEBUG    machine:simulation           TICK:   22 PC:  60/42 AR:  3988  T0:    10 	SW: MEMORY OPERATION, goto FETCH
+  DEBUG    machine:simulation           TICK:   23 PC:  60/ 0 AR:  3988  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   24 PC:  64/ 1 AR:  3988  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   25 PC:  64/ 0 AR:  3988  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   26 PC:  68/ 1 AR:  3988  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   27 PC:  68/ 0 AR:  3988  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   28 PC:  72/ 1 AR:  3988  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   29 PC:  72/ 0 AR:  3988  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   30 PC:  76/41 AR:  3988  T0:    10 	SW: AR = rs1 + imm
+  DEBUG    machine:simulation           TICK:   31 PC:  76/42 AR:  3984  T0:    10 	SW: MEMORY OPERATION, goto FETCH
+  DEBUG    machine:simulation           TICK:   32 PC:  76/ 0 AR:  3984  T0:    10 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   33 PC:  80/ 1 AR:  3984  T0:    10 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   34 PC:  80/ 0 AR:  3984  T0:     1 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   35 PC:  84/ 1 AR:  3984  T0:     1 	ADDI, goto FETCH
+  DEBUG    machine:simulation           TICK:   36 PC:  84/ 0 AR:  3984  T0:     1 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK:   37 PC:  88/45 AR:  3984  T0:     1 	LW: AR = rs1 + imm
+
+  ... [LOG TRUNCATED] ...
+
+  DEBUG    machine:simulation           TICK: 16089 PC:  40/ 0 AR:  3996  T0:    55 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK: 16090 PC:  44/50 AR:  3996  T0:    55 	OUT, goto FETCH
+  DEBUG    data_path:port_write           output: 55
+  DEBUG    machine:simulation           TICK: 16091 PC:  44/ 0 AR:  3996  T0:    55 	FETCH: Dispatch, PC+=4
+  DEBUG    machine:simulation           TICK: 16092 PC:  48/22 AR:  3996  T0:    55 	HALT
+  INFO     machine:simulation           output_buffer: '55'
+  EOF
