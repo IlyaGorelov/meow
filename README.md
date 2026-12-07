@@ -54,7 +54,6 @@ top_level_statement = comment
                     | output_statement
                     | call_statement
                     | assignment
-                    | int128_statement
 
 declaration         = type identifier "=" initializer ";"
 
@@ -62,15 +61,17 @@ const_declaration   = "const" type identifier "=" initializer ";"
 
 type                = primitive_type
                     | array_type
+                    | vector_type
 
 primitive_type      = "int"
-                    | "int128"
                     | "long"
                     | "byte"
                     | "string"
                     | "bool"
 
 array_type          = primitive_type "[]"
+
+vector_type         = "vectorInt" "<" expression ">" ;
 
 function            = return_type identifier "("[ parameter_list ]")" block
 
@@ -93,7 +94,6 @@ body_statement      = comment
                     | break_statement
                     | return_statement
                     | output_statement
-                    | int128_statement
 
 assignment          = lvalue "=" initializer ";"
 
@@ -118,11 +118,17 @@ if_statement        = "if", "(" expression ")"
 initializer         = expression
                     | array_creation
                     | array_literal
+                    | vector_creation
 
 array_creation      = "new" array_element_type
                       "[" expression "]"
 
 array_literal       = "{" expression { "," expression } "}"
+
+vector_creation     = "new" vector_type "(" vector_initializer ")"
+
+vector_initializer  = array_literal
+                    | expression "," expression
 
 expression          = logical_or
 
@@ -149,7 +155,10 @@ multiplicative      = unary,
 unary               = "-" unary
                     | postfix
 
-postfix             = primary { "[" expression "]" }
+postfix             = primary { "[" expression "]"
+                              | "." identifier "(" [ argument_list ] ")" } ;
+
+argument_list       = expression { "," expression } ;
 
 primary             = number_literal
                     | string_literal
@@ -172,31 +181,31 @@ input_call          = "hear" "()"
 number_literal      = decimal_integer
                     | hexadecimal_integer
                     | binary_integer
-                    | octal_integer
 
 string_literal      = '"' { string_character } '"'
 char_literal        = "'" character "'"
 bool_literal        = "true" | "false"
 
 comment             = COMMENT
-
-int128_statement    = "int128" "." "setLength",
-                      "(" expression ")" ";"
 ```
 
 Примечания:
 
-- Создание массива с помощью `int[] array = new int[param]` ожидает в качестве параметра только численный или символьный литерал.
-- Создание массива с помощью `int[] array = {param1,param2,...}` ожидает в качестве параметров только численные или символьные литералы.
-- `int128.setLength(param)` задает количество элементов вектора, над которыми выполняются операции.
-- `int128.setLength(param)` ожидает в качестве параметра только численный литерал от 1 до 4.
+- Создание массива с помощью `type[] array = new type[param]` ожидает в качестве параметра только численный литерал.
+- Создание массива с помощью `type[] array = {param1,param2,...}` ожидает в качестве параметров только численные литералы.
 - Вектор можно создать двумя способами:
-  - указать элементы сразу: `int128 vec = {1,1,1,1};` или даже так `int128 vec = "abcd";`
+  - указать элементы сразу: `vectorInt<4> v2 = new vectorInt<4>( { 1, 2, 3, 4 } );`
   - либо установить значение с помощью вспомогательного массива: -
     - ```meow
             int[] data = {1,1,1,1};
-            int128 vec = data[0]; # возьмет 4 элемента, начиная с индекса 0
+            vectorInt<4> v1 = new vectorInt<4>(data, 0); # возьмет 4 элемента начиная с индекса 0
       ```
+- Сохранить элементы в массив можно так:
+  - ```meow
+        int[] C = new int[4];
+        vectorInt<4> v = new vectorInt<4>({1,2,3,4});
+        v.copyTo(C, 0, 4); # скопировать в массив C, начиная с индекса 0, 4 элемента
+    ```
 
 Порядок вычисления выражений
 
@@ -223,20 +232,14 @@ int128_statement    = "int128" "." "setLength",
 - `byte` -- целое число (8 бит)
 - `bool` -- целое число (8 бит), всегда хранит либо 0, либо 1
 - `string` -- строка, на уровне парсера преобразуется в массив `byte[]`
-- `int128` -- 128-битный вектор, состоящий из `int`
+- `vectorInt<n>` -- вектор, состоящий из `int`, в котором хранятся n элементов (макс. 4)
 
-Виды литералов:
+Обработка литералов:
 
-| Вид        | Примеры                 |
-| ---------- | ----------------------- |
-| Числовые   | `123`, `0x234`, `0b111` |
-| Строковые  | `"string" `             |
-| Символьные | `'s'`, `'\n'`           |
-| Логические | `true`, `false`         |
-
-Примечания:
-
-- Все литералы на этапе лексического или синтаксического анализа представляются в виде числовых значений.
+- Числовой литерал может иметь тип либо int, либо long, в зависимости от значения
+- Символьный литерал преобразуется в число на этапе лексера
+- Строковой литерал разбивается на массив символьных литералов, которые преобразуются в числовые значения
+- `true` и `false` преобразуются в 1 и 0 соответственно
 
 ## Организация памяти
 
@@ -253,7 +256,6 @@ int128_statement    = "int128" "." "setLength",
 | x10-x17 (a0-a7) - argument registers         |
 | x18-x27 (s2-s11) - callee-saved registers    |
 | x28-x31 (t3-t6) - temporary registers        |
-| pc                                           |
 +----------------------------------------------+
 
        Vector Registers
@@ -271,16 +273,16 @@ int128_statement    = "int128" "." "setLength",
        Data Memory
 +------------------------------+
 | 00 : constant / variable     |
-| 01 : array                   |
-| 02 : vector                  |
+| 04 : array                   |
+| 10 : vector                  |
 |    ...                       |
 |                              |
 |    Stack                     |
 |    ...                       |
-| s-12: function variable      |
-| s-8: saved register          |
-| s-4: return address          |
-| s+0: stack pointer           |
+| sp-12: function variable     |
+| sp-8 :  saved register       |
+| sp-4 :  return address       |
+| sp   :      ------           |
 |                              |
 +------------------------------+
 ```
@@ -301,16 +303,10 @@ int128_statement    = "int128" "." "setLength",
 
 1. Работа с литералами
 
-- Непосредственная адресация может быть использована только в заранее определенных Immediate инструкциях
-- Литералы, используемые для инициализации глобальных переменных и массивов, могут сохраняться непосредственно в статической памяти
 - Литералы размещаются в памяти в соответствии с заранее определённым транслятором типом (long, int, byte)
 - Если литерал выходит за размер машинного слова, то он будет сохранен как Big-endian
 
-2. Работа с константами
-
-- Константы размещаются в памяти также, как и обычные переменные. Однако им уже нельзя присвоить новое значение
-
-3. Работа с переменными
+2. Работа с переменными
 
 - Статическая память: глобальные переменные размещаются в секции данных. Их адрес известен на этапе компиляции.
 - Стек: локальные переменные функций размещаются в стековом кадре. Для доступа к ним используются смещения относительно указателя кадра `s0` или указателя стека `sp`.
@@ -320,7 +316,7 @@ int128_statement    = "int128" "." "setLength",
 - Массивы размещаются в памяти, а переменная массива хранит адрес его первого элемента. Для доступа к элементам вычисляется адрес нужного элемента.
 - Переменные типа long занимают два 32-битных слова и при загрузке или сохранении обрабатываются как пара слов.
 
-4. Работа с инструкциями
+3. Работа с инструкциями
 
 - Инструкции хранятся в отдельной памяти.
 - Каждая инструкция занимает 4 байта.
@@ -328,11 +324,11 @@ int128_statement    = "int128" "." "setLength",
 - Во время выполнения процессор считывает инструкцию по адресу, заданному счётчиком команд PC, декодирует её и выполняет соответствующую операцию.
 - Переходы и вызовы процедур изменяют значение PC.
 
-5. Работа с процедурами
+4. Работа с процедурами
 
 - Вызов функции осуществляется инструкцией jal, которая сохраняет адрес возврата в регистре ra и передаёт управление процедуре.
 - Аргументы передаются через регистры a0–a7
-- Возвращаемое значение передаётся через регистр a0. Для типа long, занимающего два машинных слова, используются два регистра.
+- Возвращаемое значение передаётся через регистр a0. Для типа long используются два регистра.
 - При входе в процедуру создаётся стековый кадр, в котором размещаются локальные переменные и сохраняются необходимые регистры.
 - Адрес возврата ra и указатель предыдущего кадра s0 сохраняются в стеке, чтобы их значения не потерялись при выполнении процедуры.
 - При завершении функции восстанавливаются сохранённые регистры и указатель стека. Возврат к вызывающему коду осуществляется через jalr.
@@ -444,13 +440,13 @@ int128_statement    = "int128" "." "setLength",
 
 | OPCODE  | funct3 | Инструкция                       | Кол-во тактов | Описание |
 | :-----: | :----: | -------------------------------- | ------------- | -------- |
-| 0001101 |  000   | `vstore <vrs2>, <offset>(<rs1>)` | 1             |          |
+| 0001101 |  000   | `vstore <vrs2>, <offset>(<rs1>)` | 2-5           |          |
 
 #### Vector Load (I-type)
 
 | OPCODE  | funct3 | Инструкция                     | Кол-во тактов | Описание |
 | :-----: | :----: | ------------------------------ | ------------- | -------- |
-| 0001110 |  000   | `vload <vrd>, <offset>(<rs1>)` | 1             |          |
+| 0001110 |  000   | `vload <vrd>, <offset>(<rs1>)` | 2-5           |          |
 
 #### Set Vector Length (I-type)
 
@@ -664,13 +660,13 @@ int128_statement    = "int128" "." "setLength",
 - [test/golden/cat.yml](test/golden/cat.yml)
 - [test/golden/hello_username.yml](test/golden/hello_username.yml)
 - [test/golden/sort.yml](test/golden/sort.yml)
+- [test/golden/is_prime.yml](test/golden/is_prime.yml)
+- [test/golden/format_string.yml](test/golden/format_string.yml)
 - [test/golden/long_work.yml](test/golden/long_work.yml)
   - Складывает два `long` числа
   - Сравнивает с третьим
   - Если сумма первых двух равна третьему -- выводит 'true'
-
-- [test/golden/is_prime.yml](test/golden/is_prime.yml)
-- [test/golden/format_string.yml](test/golden/format_string.yml)
+- [test/golden/fibonacci.yml](test/golden/fibonacci.yml) - рекурсия
 
 ### Тестирование векторных инструкций
 
